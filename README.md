@@ -266,6 +266,13 @@ conectado a la misma wifi, y añádela a la pantalla de inicio.
   - La conexión es HTTP sin cifrar: úsala **solo en tu wifi de casa**.
   - Si Windows pregunta por el firewall, permite únicamente «Redes privadas».
 
+## Extra: Shorts automáticos para YouTube
+
+Proyecto independiente dentro de este repositorio (`shorts_auto/`): genera ideas y
+guiones con Claude, les pone voz, crea el vídeo vertical y lo sube programado a tu
+canal cada día. Instalación con `Instalar Shorts.bat`, uso con `Shorts.bat`.
+Guía completa: [shorts_auto/GUIA.md](shorts_auto/GUIA.md).
+
 ## Diagnóstico
 
 Si algo no funciona con tu cuenta, ejecuta el diagnóstico. No descarga nada:

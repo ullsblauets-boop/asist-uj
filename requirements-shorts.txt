@@ -1,0 +1,11 @@
+# Shorts automáticos para YouTube
+anthropic>=1.8                  # guiones con Claude (opcional: sin clave usa el banco)
+keyring>=25
+edge-tts>=7                     # voz neuronal gratuita
+pyttsx3>=2.90; sys_platform == "win32"   # voz de Windows de reserva
+numpy>=1.26
+Pillow>=10
+imageio-ffmpeg>=0.5             # trae ffmpeg, no hay que instalarlo aparte
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
+google-auth-httplib2>=0.2

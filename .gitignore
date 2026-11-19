@@ -5,3 +5,5 @@ __pycache__/
 # Materiales descargados y registro local: nunca al repositorio
 UJI/
 *.db
+# Shorts: vídeos, historial y credenciales de YouTube (nunca al repositorio)
+Shorts/
