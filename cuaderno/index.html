@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cuaderno de apuntes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, tactile study tool that gets out of the way of the handwriting.
    IDEA: a paper notebook on a desk; a floating tool tray like a pencil case.
@@ -120,6 +120,11 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;lett
 .fav.dash i{background:repeating-linear-gradient(90deg,var(--c) 0 3px,#0000 3px 5px)}
 .fav[aria-pressed=true]{background:var(--chip);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .tool[aria-pressed=true]#rulerBtn::after,.tool[aria-pressed=true]#fingerBtn::after{display:block}
+#aiBtn{font:700 13px Figtree,system-ui,sans-serif;letter-spacing:.02em}
+#aiBtn svg{width:22px;height:22px}
+#aiBtn.busy svg{animation:aipulse 1s ease-in-out infinite}
+@keyframes aipulse{50%{opacity:.35;transform:scale(.85)}}
+#aiBtn[aria-pressed=false]{color:var(--mute)}
 .inst{position:absolute;z-index:2;transform-origin:0 0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .inst.ruler{background:rgba(236,239,244,.82) linear-gradient(90deg,#333 1.5px,#0000 1.5px) 0 0/var(--cm) 34% repeat-x;border:1px solid rgba(0,0,0,.35);border-radius:4px;box-shadow:0 6px 18px -8px rgba(0,0,0,.45);backdrop-filter:blur(2px)}
 .inst.ruler::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#555 1px,#0000 1px) 0 0/calc(var(--cm)/2) 20% repeat-x}
@@ -200,6 +205,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;lett
         <button class="tool" data-tool="shape" title="Formas (F)" aria-label="Formas"><svg viewBox="0 0 28 28"><rect x="4" y="13" width="10" height="10" rx="1"/><circle cx="18" cy="10" r="6"/></svg></button>
         <span class="sep"></span>
         <button class="tool" id="imgBtn" title="Insertar imagen o PDF" aria-label="Insertar imagen o PDF"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10"/><path d="M14 9v10M9 14h10"/></svg></button>
+        <button class="tool hide" id="aiBtn" title="IA corrige tu letra" aria-label="IA corrige tu letra" aria-pressed="false"><svg viewBox="0 0 28 28"><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z M21 16l.9 2.1L24 19l-2.1.9L21 22l-.9-2.1L18 19l2.1-.9z M6 20l.7 1.3L8 22l-1.3.7L6 24l-.7-1.3L4 22l1.3-.7z"/></svg></button>
         <button class="tool" id="rulerBtn" title="Regla" aria-label="Regla y transportador"><svg viewBox="0 0 28 28"><path d="M3 18L18 3l7 7-15 15z M7 14l2 2M10 11l3 3M13 8l2 2M16 5l3 3"/></svg></button>
         <button class="tool" id="fingerBtn" title="Dibujar con el dedo" aria-label="Dibujar con el dedo"><svg viewBox="0 0 28 28"><path d="M11 15V6.5a1.8 1.8 0 013.6 0V13 M14.6 12v-1.5a1.8 1.8 0 013.6 0V13 M18.2 12.5a1.8 1.8 0 013.6 0V17c0 4-2.5 7-6.5 7h-1c-2.5 0-4-1-5.5-3l-3-4.5a1.7 1.7 0 012.7-2L11 17"/></svg></button>
         <span class="sep"></span>
@@ -465,9 +471,11 @@ function drawShape(x,it){
   x.restore();
 }
 const closedShape=it=>it.k==='rect'||it.k==='tri'||(it.k==='poly'&&it.closed);
-function drawText(x,it){x.save();x.fillStyle=it.c;x.font=`${it.z}px Figtree,system-ui,sans-serif`;x.textBaseline='top';
+const tfont=it=>it.f==='hand'?`600 ${it.z}px Caveat,'Segoe Print',cursive`:`${it.z}px Figtree,system-ui,sans-serif`;
+function drawText(x,it){x.save();x.fillStyle=it.c;x.font=tfont(it);x.textBaseline='top';
   it.s.split('\n').forEach((l,i)=>x.fillText(l,it.x,it.y+i*it.z*1.25));x.restore()}
-function tbox(it){const ls=it.s.split('\n');return{x:it.x,y:it.y,w:Math.max(...ls.map(l=>l.length))*it.z*.56+8,h:ls.length*it.z*1.25}}
+const mctx=document.createElement('canvas').getContext('2d');
+function tbox(it){const ls=it.s.split('\n');mctx.font=tfont(it);return{x:it.x,y:it.y,w:Math.max(...ls.map(l=>mctx.measureText(l).width))+8,h:ls.length*it.z*1.25}}
 
 /* geometry shared by eraser, lasso and selection */
 function samples(it){
@@ -559,7 +567,7 @@ function down(e,cv){
   if(S.act)finish(S.act);                         /* a lost pointerup must never block the next stroke */
   e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}
   closeText();menu(false);
-  const pt=toPage(e,c),pg=S.note.pages[i];
+  const pt=toPage(e,c),pg=S.note.pages[i];clearTimeout(AI.t);
   if(S.tool==='text'){clearSel();textAt(i,pt);return}
   if(S.tool==='lasso'){clearSel();S.act={i,id:e.pointerId,pt:e.pointerType,lasso:[r1(pt.x),r1(pt.y)]};liveOn(i);return}
   clearSel();
@@ -600,6 +608,7 @@ function finish(a){
   if(a.lasso){lassoSelect(a.i,a.lasso);return}
   if(a.shape){const b=bbox(a.item);if(b.w<6&&b.h<6)return}
   push(a.i,pg.items);pg.items=[...pg.items,a.item];redraw(a.i);changed();
+  if(a.item.t==='pen')aiKick(a.i);
 }
 function cancelAct(){const a=S.act;if(!a)return;S.act=null;clearTimeout(a.hold);liveOff();if(a.erase&&a.hit){S.note.pages[a.i].items=a.before;redraw(a.i)}}
 window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -652,6 +661,7 @@ function renderSel(){
   const bar=document.createElement('div');bar.className='selbar'+(b.y*k<70?' below':'');
   const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=e=>{e.stopPropagation();f()};x.onpointerdown=e=>e.stopPropagation();bar.append(x)};
   mk('Duplicar',selDup);mk('Eliminar',selDel);
+  if(AI.fn&&S.sel.idx.some(j=>S.note.pages[S.sel.i].items[j].t==='pen'))mk('✨ Pasar a limpio',selClean);
   for(const c of INKS.slice(0,5)){const s=document.createElement('button');s.className='sw';s.style.background=c;s.setAttribute('aria-label','Color '+c);
     s.onpointerdown=e=>e.stopPropagation();s.onclick=e=>{e.stopPropagation();selColor(c)};bar.append(s)}
   const h=document.createElement('div');h.className='selh';h.title='Cambiar tamaño';
@@ -685,7 +695,7 @@ function textAt(i,pt){
   const before=pg.items;let base={x:r1(pt.x),y:r1(pt.y-SIZES.text[S.size.text]*.6),c:S.color.text,z:SIZES.text[S.size.text],s:''};
   if(hit){base=hit;pg.items=pg.items.filter(it=>it!==hit);redraw(i)}
   const k=sc(),ta=document.createElement('textarea');ta.className='tx';ta.value=base.s;
-  Object.assign(ta.style,{left:base.x*k+'px',top:base.y*k+'px',fontSize:base.z*k+'px',color:base.c,width:Math.max(220,hit?tbox(hit).w*k+40:0)+'px'});
+  Object.assign(ta.style,{left:base.x*k+'px',top:base.y*k+'px',fontSize:base.z*k+'px',color:base.c,fontFamily:base.f==='hand'?'Caveat,cursive':'',fontWeight:base.f==='hand'?600:'',width:Math.max(220,hit?tbox(hit).w*k+40:0)+'px'});
   ta.rows=Math.max(1,base.s.split('\n').length);
   ta.addEventListener('input',()=>{ta.rows=ta.value.split('\n').length});
   ta.addEventListener('blur',closeText);
@@ -694,7 +704,7 @@ function textAt(i,pt){
 }
 function closeText(){
   const t=S.ta;if(!t)return;S.ta=null;const pg=S.note.pages[t.i],v=t.ta.value.replace(/\s+$/,'');t.ta.remove();if(!pg)return;
-  if(v){pg.items=[...pg.items,{t:'text',x:t.base.x,y:t.base.y,c:t.base.c,z:t.base.z,s:v}];push(t.i,t.before);redraw(t.i);if(v!==t.base.s||!t.hit)changed()}
+  if(v){const ni={t:'text',x:t.base.x,y:t.base.y,c:t.base.c,z:t.base.z,s:v};if(t.base.f)ni.f=t.base.f;pg.items=[...pg.items,ni];push(t.i,t.before);redraw(t.i);if(v!==t.base.s||!t.hit)changed()}
   else if(t.hit){push(t.i,t.before);redraw(t.i);changed()}
 }
 
@@ -903,6 +913,95 @@ $('#del').onclick=async()=>{menu(false);const n=S.note;if(!await ask('¿Eliminar
   const ids=[n.driveJson,n.drivePdf].filter(Boolean);
   if(ids.length&&S.mcp){try{for(const id of ids)await call('trash_file',{fileId:id})}catch(e){toast(driveErr(e));return}}
   S.drive=S.drive.filter(f=>!ids.includes(f.id));dropLocal(n.id);S.note=null;$('#ed').classList.add('hide');$('#lib').classList.remove('hide');renderLib();toast('Nota eliminada.')};
+
+/* ---------- IA: reconoce la letra, corrige y la pasa a limpio (solo si está segura) ---------- */
+const AI={fn:null,on:LS.get('cdn.ai')!==false,t:0,busy:false,seen:new WeakSet(),pause:0,again:false,max:8,asked:LS.get('cdn.aiAsked')};
+function aiBtn(){const b=$('#aiBtn');b.classList.toggle('hide',!AI.fn);b.setAttribute('aria-pressed',AI.on);b.classList.toggle('busy',AI.busy);
+  b.title=AI.on?'IA corrige tu letra: activada (toca para desactivar)':'IA corrige tu letra: desactivada (toca para activar)'}
+$('#aiBtn').onclick=()=>{AI.on=!AI.on;LS.set('cdn.ai',AI.on);aiBtn();
+  toast(AI.on?'IA activada: al parar de escribir, corrige y pasa a limpio solo las palabras que lee con seguridad.':'IA desactivada: tu letra se queda tal cual.');
+  if(AI.on&&S.note)aiKick(curPage())};
+function aiKick(i){if(!AI.fn||!AI.on)return;clearTimeout(AI.t);AI.t=setTimeout(()=>aiRun(i,null),2600)}
+const aiOk=it=>it.t==='pen'&&!it.d&&it.p.length>=6;
+/* group strokes into written lines: same vertical band, close horizontally */
+function aiLines(items){
+  const bs=items.map(it=>({it,b:bbox(it)})).filter(o=>o.b.h<170&&o.b.w<900).sort((a,b)=>a.b.x-b.b.x);
+  const lines=[];
+  for(const o of bs){const cy=o.b.y+o.b.h/2;let best=null,bd=1e9;
+    for(const L of lines){const lh=Math.max(28,L.y1-L.y0),ov=Math.min(L.y1,o.b.y+o.b.h)-Math.max(L.y0,o.b.y);
+      const gap=o.b.x-L.x1;if(cy<L.y0-lh*.35||cy>L.y1+lh*.35)continue;if(ov<Math.min(o.b.h,lh)*.25&&!(cy>L.y0&&cy<L.y1))continue;if(gap>Math.max(70,lh*2.6))continue;
+      const d=Math.abs(cy-(L.y0+L.y1)/2);if(d<bd){bd=d;best=L}}
+    if(best){best.s.push(o.it);best.x0=Math.min(best.x0,o.b.x);best.x1=Math.max(best.x1,o.b.x+o.b.w);best.y0=Math.min(best.y0,o.b.y);best.y1=Math.max(best.y1,o.b.y+o.b.h)}
+    else lines.push({s:[o.it],x0:o.b.x,x1:o.b.x+o.b.w,y0:o.b.y,y1:o.b.y+o.b.h})}
+  return lines.filter(L=>L.y1-L.y0>=12&&L.x1-L.x0>=16&&L.y1-L.y0<200)}
+function aiCrop(L){const pad=14,k=Math.min(2,1400/(L.x1-L.x0+pad*2)),c=document.createElement('canvas');
+  c.width=Math.ceil((L.x1-L.x0+pad*2)*k);c.height=Math.ceil((L.y1-L.y0+pad*2)*k);const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,(pad-L.x0)*k,(pad-L.y0)*k);
+  for(const it of L.s)drawItem(x,{...it,c:'#111'},1);
+  return new Promise(ok=>c.toBlob(ok,'image/png'))}
+const AI_PROMPT=n=>`Eres el corrector de un cuaderno de apuntes escritos a mano en un iPad (normalmente en español; a veces en catalán o inglés).
+Te paso ${n} imagen(es), en orden (i = 0 … ${n-1}). Cada imagen es UNA línea o palabra escrita a mano por un estudiante.
+Para cada imagen, transcribe exactamente lo que pone y corrige solo las faltas de ortografía, las tildes y las letras mal formadas o mal escritas, sin reformular, sin añadir ni quitar palabras y sin cambiar el idioma. Conserva mayúsculas, números, puntuación y abreviaturas tal como el estudiante las escribió salvo errores evidentes.
+Sé muy prudente: pon "ok": false si la imagen contiene fórmulas, ecuaciones, símbolos matemáticos, letras sueltas que parezcan variables, flechas, dibujos, garabatos o tachones, o si dudas de cualquier palabra.
+"confidence" es tu seguridad, de 0 a 1, de que la transcripción corregida es exactamente lo que el estudiante quería escribir.
+Responde solo con un array JSON, un objeto por imagen, por ejemplo:
+[{"i":0,"ok":true,"text":"La energía cinética","confidence":0.96},{"i":1,"ok":false,"text":"","confidence":0.2}]`;
+async function aiRun(i,force){
+  if(!AI.fn||!S.note||(!AI.on&&!force))return;
+  if(AI.busy){AI.again=AI.again||!force;return}
+  if(Date.now()<AI.pause){if(force)toast('La IA está en pausa un momento por demasiadas peticiones. Prueba en un minuto.');return}
+  if(S.act||S.ta){if(!force)aiKick(i);return}
+  const note=S.note,pg=note.pages[i];if(!pg)return;
+  const cand=force||pg.items.filter(it=>aiOk(it)&&!AI.seen.has(it));if(!cand.length)return;
+  let lines=aiLines(cand);cand.forEach(it=>AI.seen.add(it));
+  if(!lines.length){if(force)toast('No he encontrado texto escrito en la selección.');return}
+  if(lines.length>AI.max){lines.slice(AI.max).forEach(L=>L.s.forEach(it=>AI.seen.delete(it)));lines=lines.slice(0,AI.max);AI.again=true}
+  AI.busy=true;aiBtn();if(force)toast('✨ La IA está leyendo tu letra…');
+  if(!AI.asked){AI.asked=1;LS.set('cdn.aiAsked',1)}
+  let res;
+  try{const imgs=await Promise.all(lines.map(aiCrop));
+    res=await AI.fn.json(AI_PROMPT(lines.length),{images:imgs,modelTier:'default'})}
+  catch(e){AI.busy=false;aiBtn();const c=e&&e.code;
+    if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(c)){
+      AI.fn=null;aiBtn();renderSel();toast(c==='not_granted'?'Sin permiso para usar la IA: tu letra se queda tal cual.':'La corrección con IA no está disponible aquí.');return}
+    lines.forEach(L=>L.s.forEach(it=>AI.seen.delete(it)));
+    if(c==='rate_limited'){AI.pause=Date.now()+60000;toast('Demasiadas peticiones a la IA: lo intento de nuevo cuando sigas escribiendo dentro de un minuto.');return}
+    if(force||c==='session_expired')toast(c==='session_expired'?'Vuelve a iniciar sesión en Claude para usar la IA.':'La IA no ha podido leer esto ahora. Prueba de nuevo.');
+    AI.pause=Date.now()+20000;return}
+  AI.busy=false;aiBtn();
+  if(S.note!==note){return}
+  aiApply(i,lines,Array.isArray(res)?res:[],!!force);
+  if(AI.again){AI.again=false;aiKick(i)}
+}
+function aiApply(i,lines,res,force){
+  const pg=S.note.pages[i];if(!pg)return;const live=new Set(pg.items),done=[];
+  for(const r of res){const L=lines[+(r&&r.i)];if(!L||L.done)continue;
+    const txt=String(r.text||'').replace(/\s+/g,' ').trim();
+    if(!r.ok||!(+r.confidence>=.85)||!txt||txt.length>160)continue;
+    if(!L.s.every(it=>live.has(it)))continue;           /* changed while the AI was reading */
+    if(/[=+\/^√∫∑<>]/.test(txt)&&!force)continue;     /* formulas stay as handwriting */
+    L.done=true;done.push({L,txt})}
+  if(!done.length){if(force)toast('La IA no lo ve claro, así que lo he dejado como estaba.');return}
+  if(S.sel&&S.sel.i===i)clearSel();
+  const before=pg.items,drop=new Set(),add=[];
+  for(const {L,txt} of done){L.s.forEach(it=>drop.add(it));
+    const col=(()=>{const n={};for(const it of L.s)n[it.c]=(n[it.c]||0)+it.p.length;return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]})();
+    const h=L.y1-L.y0,w=L.x1-L.x0;let z=Math.max(20,Math.min(90,h*1.05));
+    const it={t:'text',f:'hand',x:r1(L.x0),y:0,c:col,z,s:txt};
+    const tw=tbox(it).w-8;if(tw>w*1.35)z=Math.max(18,z*w*1.35/tw);
+    if(tw<w*.55)z=Math.min(90,z*Math.min(1.3,w*.8/tw));
+    it.z=r1(z);it.y=r1(L.y0+h/2-it.z*.62);add.push(it)}
+  pg.items=[...pg.items.filter(it=>!drop.has(it)),...add];push(i,before);redraw(i);changed();
+  const orig=[...drop];
+  const msg=done.length===1?`✨ «${done[0].txt.slice(0,40)}${done[0].txt.length>40?'…':''}» pasado a limpio.`:`✨ ${done.length} líneas pasadas a limpio.`;
+  toast(msg,'Deshacer',()=>{const p=S.note&&S.note.pages[i];if(!p)return;const a=new Set(add);if(!p.items.some(x=>a.has(x)))return;
+    push(i,p.items);p.items=[...p.items.filter(x=>!a.has(x)),...orig];redraw(i);changed()});
+}
+function selClean(){const {i,idx}=S.sel,pg=S.note.pages[i];const its=idx.map(j=>pg.items[j]).filter(aiOk);clearSel();redraw(i);aiRun(i,its)}
+(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(async fn=>{
+  if(!fn)return;const lim=await fn.limits().catch(()=>null);if(!lim||!lim.images)return;
+  AI.fn=fn;AI.max=Math.max(1,Math.min(8,lim.images.maxCount||8));aiBtn();document.fonts&&document.fonts.load("600 40px Caveat").then(()=>{if(S.note)S.note.pages.forEach((_,j)=>redraw(j))}).catch(()=>{});
+}).catch(()=>{});
 
 /* ---------- library controls + start ---------- */
 $('#newBtn').onclick=newNote;$('#reload').onclick=refreshDrive;
