@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuaderno de apuntes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, tactile study tool — gets out of the way of the handwriting.
+   IDEA: a paper notebook lying on a desk; the toolbar is the pencil case.
+   PICTURE: the open page itself, edge to edge, with real ruled/grid paper.
+   COLOUR and TYPE: desk grey + warm paper, one ink-blue accent; Figtree throughout.
+   LAYOUT: library of notebooks as covers → editor with a sticky tool tray and scrolling pages. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e8e5de,#17191d);--tray:light-dark(#ffffff,#23262c);--ink:light-dark(#1b1d21,#eceef2);
+--mute:light-dark(#686b72,#9da2ab);--line:light-dark(#d8d4cb,#363a42);--acc:light-dark(#1f5fd1,#7aa7ff);
+--acc-ink:light-dark(#fff,#0d1526);--chip:light-dark(#f2f0eb,#2d3139);--paper:#fffdf8;--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+/* Library */
+#lib{height:100%;overflow:auto}
+.head{padding:clamp(24px,4vw,52px) max(5vw,16px) 18px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.sub a{color:var(--acc)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;background:var(--chip);font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:0 max(5vw,16px) 8px;align-items:center}
+.search{flex:1 1 220px;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--tray);font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px max(5vw,16px) 12px}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;background:var(--chip);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:22px;padding:8px max(5vw,16px) 48px}
+.card{text-align:left;display:flex;flex-direction:column;gap:8px}
+.cover{aspect-ratio:3/4;border-radius:6px 12px 12px 6px;position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 22px -12px rgba(0,0,0,.45);transition:transform .15s}
+.card:hover .cover{transform:translateY(-3px)}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:14px;background:rgba(0,0,0,.16)}
+.cover::after{content:"";position:absolute;left:28px;right:18px;top:26%;height:52px;border-radius:6px;background:rgba(255,255,255,.88)}
+.cover b{position:absolute;left:36px;right:24px;top:calc(26% + 8px);z-index:1;color:#1b1d21;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .t{font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .m{font-size:13px;color:var(--mute)}
+.badge{font-size:13px;font-weight:600}
+.badge.w{color:var(--warn)}
+.new .cover{background:transparent;border:2px dashed var(--line);box-shadow:none;display:grid;place-items:center;color:var(--mute);font-weight:600}
+.new .cover::before,.new .cover::after{display:none}
+.empty{grid-column:1/-1;color:var(--mute)}
+/* Editor */
+#ed{height:100%;display:flex;flex-direction:column}
+.top{background:var(--tray);border-bottom:1px solid var(--line);box-shadow:0 4px 18px -14px rgba(0,0,0,.5);z-index:3}
+.row{display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap}
+.row+.row{border-top:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto}
+.ib{width:44px;height:44px;flex:none;border-radius:11px;display:grid;place-items:center}
+.ib:hover{background:var(--chip)}
+.ib[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.ib:disabled{opacity:.35}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ttl{flex:1 1 180px;min-height:44px;border:0;background:none;font-size:20px;font-weight:700;padding:0 6px;border-radius:8px}
+.ttl:hover,.ttl:focus{background:var(--chip)}
+.subj{flex:0 1 190px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--tray);font-size:16px}
+.st{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.st.w{color:var(--warn)}
+.sep{width:1px;height:28px;background:var(--line);flex:none;margin:0 4px}
+.sw{width:30px;height:30px;flex:none;border-radius:50%;border:3px solid var(--tray);box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.sz{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center}
+.sz i{display:block;border-radius:50%;background:currentColor}
+.sz[aria-pressed=true]{background:var(--chip);box-shadow:inset 0 0 0 1px var(--acc)}
+.sel{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--tray);padding:0 8px;font-size:15px;flex:none}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;flex:none;padding:0 6px}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+#doc{flex:1;overflow:auto;padding:24px 12px 80px;overscroll-behavior:contain}
+.pw{position:relative;margin:0 auto 10px;background:var(--paper);box-shadow:0 1px 2px rgba(0,0,0,.12),0 14px 30px -18px rgba(0,0,0,.55);border-radius:3px}
+.pw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pg{touch-action:none}
+.live{pointer-events:none}
+.pf{display:flex;justify-content:center;gap:14px;align-items:center;margin:0 auto 26px;font-size:13px;color:var(--mute)}
+.pf button{min-height:32px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--mute)}
+.pf button:hover{background:var(--chip);color:var(--ink)}
+.addp{display:block;margin:0 auto;min-height:48px;padding:0 24px;border-radius:24px;background:var(--tray);border:1px dashed var(--line);font-weight:600;color:var(--mute)}
+.tx{position:absolute;z-index:2;min-width:120px;min-height:1.4em;border:1.5px dashed var(--acc);background:rgba(255,255,255,.7);font-family:Figtree,system-ui,sans-serif;line-height:1.25;padding:0;resize:both;outline:0;overflow:hidden}
+/* Dialog + toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:9;padding:16px}
+.dlg{background:var(--tray);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dlg p{margin:0 0 18px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#toast button{color:inherit;text-decoration:underline;font-weight:600;margin-left:10px}
+@media(max-width:600px){.st{max-width:140px}.ttl{font-size:18px}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}}
+@media(prefers-reduced-motion:reduce){.cover{transition:none}}
+</style>
+</head>
+<body>
+<section id="lib">
+  <div class="head">
+    <div>
+      <h1>Apuntes</h1>
+      <p class="sub" id="dstat">Conectando con Google Drive…</p>
+    </div>
+    <button class="btn pri" id="newBtn">Nueva nota</button>
+  </div>
+  <div class="bar">
+    <input class="search" id="q" type="search" placeholder="Buscar por título o asignatura" aria-label="Buscar notas">
+    <button class="btn" id="reload">Actualizar</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="ed" class="hide">
+  <div class="top">
+    <div class="row">
+      <button class="ib" id="back" title="Volver a las notas" aria-label="Volver a las notas"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <input class="ttl" id="title" aria-label="Título de la nota" placeholder="Sin título">
+      <input class="subj" id="subject" list="subjects" placeholder="Asignatura" aria-label="Asignatura">
+      <datalist id="subjects"></datalist>
+      <span class="st" id="status"></span>
+      <button class="btn pri" id="save">Guardar en Drive</button>
+      <button class="ib" id="del" title="Eliminar nota" aria-label="Eliminar nota"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </div>
+    <div class="row" id="tools">
+      <button class="ib" data-tool="pen" title="Bolígrafo" aria-label="Bolígrafo"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg></button>
+      <button class="ib" data-tool="hl" title="Subrayador" aria-label="Subrayador"><svg viewBox="0 0 24 24"><path d="M9 15l-3 3h5l1-1M9 15l8-11 4 3-8 11z M3 21h18"/></svg></button>
+      <button class="ib" data-tool="eraser" title="Borrador" aria-label="Borrador"><svg viewBox="0 0 24 24"><path d="M8 20h12M5 15l9-10 6 6-9 9H8z M10 10l6 6"/></svg></button>
+      <button class="ib" data-tool="text" title="Texto" aria-label="Texto"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+      <span class="sep"></span>
+      <span id="pal" style="display:flex;gap:6px;align-items:center;flex:none"></span>
+      <span class="sep"></span>
+      <span id="sizes" style="display:flex;gap:2px;flex:none"></span>
+      <span class="sep"></span>
+      <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="ib" id="redo" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <span class="sep"></span>
+      <button class="ib" id="imgBtn" title="Insertar imagen" aria-label="Insertar imagen"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="9.5" r="1.5"/></svg></button>
+      <input type="file" id="imgIn" accept="image/*" class="hide">
+      <select class="sel" id="paper" aria-label="Tipo de papel">
+        <option value="lineas">Rayado</option><option value="cuadricula">Cuadrícula</option><option value="puntos">Puntos</option><option value="blanco">Liso</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="finger" checked> Dibujar con el dedo</label>
+    </div>
+  </div>
+  <div id="doc"></div>
+</section>
+
+<div id="toast" class="hide"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PW=1000,PH=1414,SRV='Google Drive',FOLDER_MT='application/vnd.google-apps.folder';
+const INKS=['#1d1d1f','#1f5fd1','#d62f2f','#1e8a4c','#7a3fc4','#e07b00'];
+const HLS=['#ffe14d','#8ef08a','#ff8fc8','#8fd3ff','#ffb15c'];
+const SIZES={pen:[2,3.5,6],hl:[16,26,40],eraser:[6,14,30],text:[22,30,44]};
+const S={tool:'pen',color:{pen:INKS[0],hl:HLS[0],text:INKS[0]},size:{pen:1,hl:1,eraser:1,text:1},
+  finger:true,undo:[],redo:[],note:null,dirty:false,mcp:null,fileArgs:false,root:null,rootUrl:'',
+  folders:{},fnames:{},drive:[],driveOk:false,act:null,scroll:null,penDown:false,ta:null,filter:'',chip:''};
+const imgCache=new Map();
+
+/* ---------- local storage (this device only) ---------- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},
+  del(k){try{localStorage.removeItem(k)}catch{}}};
+const idx=()=>LS.get('cdn.idx')||[];
+function saveLocal(){
+  const n=S.note;if(!n)return;
+  const ok=LS.set('cdn.n.'+n.id,n);
+  const list=idx().filter(e=>e.id!==n.id);
+  list.push({id:n.id,title:n.title,subject:n.subject,modified:n.modified,driveJson:n.driveJson||null,dirty:S.dirty});
+  LS.set('cdn.idx',list);
+  if(!ok)status('No cabe en la memoria del dispositivo: guarda en Drive',true);
+}
+function dropLocal(id){LS.del('cdn.n.'+id);LS.set('cdn.idx',idx().filter(e=>e.id!==id))}
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+const clean=s=>(s||'').replace(/[\\/:*?"<>|]/g,'-').trim().slice(0,80)||'Sin título';
+function hue(s){let h=0;for(const c of s||'·')h=(h*31+c.charCodeAt(0))>>>0;return h%360}
+function fmt(t){if(!t)return'';const d=new Date(t);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+let toastT;
+function toast(text,actLabel,act){const t=$('#toast');t.textContent=text;if(actLabel){const b=document.createElement('button');b.textContent=actLabel;b.onclick=()=>{t.classList.add('hide');act()};t.append(b)}
+  t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),actLabel?9000:4000)}
+function status(t,w){const s=$('#status');s.textContent=t;s.classList.toggle('w',!!w)}
+function ask(text,okLabel){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="dlg" role="dialog" aria-modal="true"><p></p><div class="acts"><button class="btn" data-v="0">Cancelar</button><button class="btn pri" data-v="1"></button></div></div>';
+  m.querySelector('p').textContent=text;m.querySelector('[data-v="1"]').textContent=okLabel;
+  m.onclick=e=>{const v=e.target.dataset.v;if(v!==undefined||e.target===m){m.remove();res(v==='1')}};document.body.append(m);m.querySelector('[data-v="1"]').focus()})}
+
+/* ---------- Google Drive through the viewer's connector ---------- */
+function driveErr(e){
+  const c=e&&e.code;
+  if(c==='needs_reauth')return'Vuelve a conectar Google Drive en claude.ai → Ajustes → Conectores.';
+  if(c==='server_not_connected'||c==='selection_required')return'Añade Google Drive en claude.ai → Ajustes → Conectores.';
+  if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return'Esta página necesita tu permiso para usar Google Drive.';
+  if(c==='blocked_by_policy')return'Tu organización no permite usar Google Drive aquí.';
+  if(c==='server_unavailable'||c==='rate_limited')return'Google Drive no responde ahora mismo. Prueba otra vez en un momento.';
+  if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed')return'Google Drive no está disponible en esta vista.';
+  return'Error de Google Drive'+(e&&e.message?': '+String(e.message).slice(0,140):'.');
+}
+const call=(tool,input)=>S.mcp.callTool(SRV,tool,input).then(r=>r.payload);
+const filesOf=p=>(p&&Array.isArray(p.files))?p.files:[];
+const idOf=p=>p&&(p.id||(p.file&&p.file.id))||null;
+async function ensureRoot(create){
+  if(S.root)return S.root;
+  const p=await call('search_files',{query:`title = 'Apuntes' and mimeType = '${FOLDER_MT}' and trashed = false`,excludeContentSnippets:true,pageSize:10});
+  const fs=filesOf(p).filter(f=>(f.title||'').toLowerCase()==='apuntes');
+  let f=fs[0];
+  if(!f&&create)f=await call('create_file',{title:'Apuntes',contentMimeType:FOLDER_MT});
+  if(f){S.root=idOf(f)||f.id;S.rootUrl=(f.viewUrl||'').startsWith('https://')?f.viewUrl:'https://drive.google.com/drive/folders/'+encodeURIComponent(S.root)}
+  return S.root;
+}
+async function ensureSub(name){
+  if(S.folders[name])return S.folders[name];
+  const p=await call('search_files',{query:`parentId = '${esc(S.root)}' and title = '${esc(name)}' and mimeType = '${FOLDER_MT}' and trashed = false`,excludeContentSnippets:true,pageSize:5});
+  let f=filesOf(p)[0];
+  if(!f)f=await call('create_file',{title:name,parentId:S.root,contentMimeType:FOLDER_MT});
+  const id=idOf(f);S.folders[name]=id;S.fnames[id]=name;return id;
+}
+async function refreshDrive(){
+  if(!S.mcp){S.driveOk=false;dstat('Google Drive no está disponible en esta vista. Tus notas se guardan solo en este dispositivo.');renderLib();return}
+  dstat('Leyendo tu carpeta Apuntes de Google Drive…');
+  try{
+    const root=await ensureRoot(false);
+    if(!root){S.drive=[];S.driveOk=true;dstat('La carpeta «Apuntes» se creará en tu Drive al guardar la primera nota.');renderLib();return}
+    const [fp,np]=await Promise.all([
+      call('search_files',{query:`parentId = '${esc(root)}' and mimeType = '${FOLDER_MT}' and trashed = false`,excludeContentSnippets:true,pageSize:100}),
+      call('search_files',{query:`'${esc(root)}' in ancestors and title contains '.nota.json' and trashed = false`,excludeContentSnippets:true,pageSize:100,orderBy:'modifiedTime desc'})]);
+    for(const f of filesOf(fp)){S.folders[f.title]=f.id;S.fnames[f.id]=f.title}
+    S.drive=filesOf(np).filter(f=>(f.title||'').endsWith('.nota.json'));
+    S.driveOk=true;dstat('Guardando en Google Drive › Apuntes',S.rootUrl);
+  }catch(e){S.driveOk=false;dstat(driveErr(e)+' Tus notas siguen guardadas en este dispositivo.',null,true)}
+  renderLib();
+}
+function dstat(t,url,retry){const d=$('#dstat');d.textContent=t;
+  if(url){d.append(' · ');const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir carpeta';d.append(a)}
+  if(retry){d.append(' ');const b=document.createElement('button');b.className='chip';b.textContent='Reintentar';b.onclick=refreshDrive;d.append(b)}}
+function parseDownload(r){
+  const c=[],p=r&&r.payload;
+  if(typeof p==='string')c.push(p);
+  if(p&&typeof p==='object'){for(const k of['content','base64Content','data','contents','body','text'])if(typeof p[k]==='string')c.push(p[k]);if(p.file&&typeof p.file.content==='string')c.push(p.file.content)}
+  for(const b of(r&&r.content)||[]){if(b.type==='text')c.push(b.text);if(b.resource){if(b.resource.blob)c.push(b.resource.blob);if(b.resource.text)c.push(b.resource.text)}}
+  for(const s of c){for(const f of[x=>x,dec64]){try{const o=JSON.parse(f(s));if(o&&Array.isArray(o.pages))return o}catch{}}}
+  return null;
+}
+function dec64(s){const b=atob(s.replace(/\s/g,''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder().decode(u)}
+const blob64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
+
+/* ---------- library ---------- */
+function entries(){
+  const loc=idx(),out=[],seen=new Set();
+  for(const f of S.drive){
+    const l=loc.find(e=>e.driveJson===f.id);if(l)seen.add(l.id);
+    out.push({drive:f,local:l||null,title:l?l.title:f.title.replace(/\.nota\.json$/,''),subject:l?l.subject:(S.fnames[f.parentId]||''),modified:l&&l.modified>Date.parse(f.modifiedTime)?l.modified:Date.parse(f.modifiedTime)});
+  }
+  for(const l of loc)if(!seen.has(l.id)&&!(S.driveOk&&l.driveJson))out.push({drive:null,local:l,title:l.title,subject:l.subject,modified:l.modified});
+  for(const l of loc)if(!seen.has(l.id)&&S.driveOk&&l.driveJson&&l.dirty)out.push({drive:null,local:l,title:l.title,subject:l.subject,modified:l.modified});
+  return out.sort((a,b)=>b.modified-a.modified);
+}
+function renderLib(){
+  const all=entries(),subs=[...new Set(all.map(e=>e.subject).filter(Boolean))].sort();
+  $('#subjects').innerHTML='';for(const s of subs){const o=document.createElement('option');o.value=s;$('#subjects').append(o)}
+  const ch=$('#chips');ch.innerHTML='';
+  for(const s of['',...subs]){const b=document.createElement('button');b.className='chip';b.textContent=s||'Todas';b.setAttribute('aria-pressed',S.chip===s);b.onclick=()=>{S.chip=s;renderLib()};ch.append(b)}
+  const q=S.filter.toLowerCase();
+  const list=all.filter(e=>(!S.chip||e.subject===S.chip)&&(!q||(e.title+' '+e.subject).toLowerCase().includes(q)));
+  const g=$('#grid');g.innerHTML='';
+  const nb=document.createElement('button');nb.className='card new';nb.innerHTML='<div class="cover">+ Nueva nota</div>';nb.onclick=newNote;g.append(nb);
+  for(const e of list){
+    const c=document.createElement('button');c.className='card';
+    const cv=document.createElement('div');cv.className='cover';const h=hue(e.subject||e.title);
+    cv.style.background=`linear-gradient(160deg,hsl(${h} 55% 52%),hsl(${(h+25)%360} 50% 40%))`;
+    const b=document.createElement('b');b.textContent=e.title||'Sin título';cv.append(b);
+    const t=document.createElement('div');t.className='t';t.textContent=e.title||'Sin título';
+    const m=document.createElement('div');m.className='m';m.textContent=(e.subject?e.subject+' · ':'')+fmt(e.modified);
+    const bd=document.createElement('div');bd.className='badge';
+    if(e.local&&e.local.dirty){bd.textContent='Cambios sin subir';bd.classList.add('w')}
+    else if(!e.drive){bd.textContent='Solo en este dispositivo';bd.classList.add('w')}
+    c.append(cv,t,m);if(bd.textContent)c.append(bd);
+    c.onclick=()=>openEntry(e);g.append(c);
+  }
+  if(!list.length&&all.length){const p=document.createElement('p');p.className='empty';p.textContent='Ninguna nota coincide con la búsqueda.';g.append(p)}
+}
+function newNote(){
+  const n={id:'n'+Date.now(),title:'',subject:S.chip||'',paper:'lineas',created:Date.now(),modified:Date.now(),pages:[{items:[]}],driveJson:null,drivePdf:null};
+  openNote(n,true);
+}
+async function openEntry(e){
+  if(e.local){const n=LS.get('cdn.n.'+e.local.id);
+    if(n&&(!e.drive||e.local.dirty||n.modified>=Date.parse(e.drive.modifiedTime)-2000)){openNote(n,!!e.local.dirty);return}}
+  if(!e.drive){toast('No encuentro esta nota en el dispositivo.');return}
+  toast('Abriendo «'+e.title+'» desde Drive…');
+  try{
+    const r=await S.mcp.callTool(SRV,'download_file_content',{fileId:e.drive.id});
+    const o=parseDownload(r);if(!o)throw{message:'el archivo no es una nota válida'};
+    const n={id:e.local?e.local.id:'d'+e.drive.id,title:o.title||e.title,subject:o.subject||e.subject,paper:o.paper||'lineas',created:o.created||Date.now(),modified:o.modified||Date.now(),pages:o.pages.length?o.pages:[{items:[]}],driveJson:e.drive.id,drivePdf:o.drivePdf||null};
+    const pdf=S.drive.length&&e.drive.parentId?await findPdf(e.drive.parentId,n.title):null;if(pdf)n.drivePdf=pdf;
+    $('#toast').classList.add('hide');openNote(n,false);
+  }catch(err){toast(driveErr(err))}
+}
+async function findPdf(parent,title){try{const p=await call('search_files',{query:`parentId = '${esc(parent)}' and title = '${esc(clean(title))}.pdf' and trashed = false`,excludeContentSnippets:true,pageSize:3});return(filesOf(p)[0]||{}).id||null}catch{return null}}
+
+/* ---------- editor ---------- */
+function openNote(n,dirty){
+  S.note=n;S.dirty=dirty;S.undo=[];S.redo=[];
+  $('#title').value=n.title;$('#subject').value=n.subject;$('#paper').value=n.paper;
+  $('#lib').classList.add('hide');$('#ed').classList.remove('hide');
+  status(dirty?'Cambios sin guardar en Drive':(n.driveJson?'Guardado en Drive':''),dirty);
+  renderDoc();$('#doc').scrollTop=0;tools();
+  if(!n.title)$('#title').focus();
+}
+function closeNote(){closeText();saveLocal();S.note=null;$('#ed').classList.add('hide');$('#lib').classList.remove('hide');renderLib()}
+let saveT;
+function changed(){const n=S.note;if(!n)return;n.modified=Date.now();S.dirty=true;status('Cambios sin guardar en Drive',true);clearTimeout(saveT);saveT=setTimeout(saveLocal,700);undoBtns()}
+function renderDoc(){
+  const d=$('#doc');d.innerHTML='';
+  S.note.pages.forEach((pg,i)=>{
+    const w=document.createElement('div');w.className='pw';w.dataset.i=i;
+    const c=document.createElement('canvas');c.className='pg';const l=document.createElement('canvas');l.className='live';
+    w.append(c,l);c.addEventListener('pointerdown',down);
+    const f=document.createElement('div');f.className='pf';const s=document.createElement('span');s.textContent='Página '+(i+1)+' de '+S.note.pages.length;f.append(s);
+    if(S.note.pages.length>1){const b=document.createElement('button');b.textContent='Eliminar página';b.onclick=()=>delPage(i);f.append(b)}
+    d.append(w,f);
+  });
+  const a=document.createElement('button');a.className='addp';a.textContent='+ Añadir página';a.onclick=addPage;d.append(a);
+  layout();
+}
+function sc(){const d=$('#doc');return Math.min(d.clientWidth-24,900)/PW}
+function layout(){
+  if(!S.note)return;const k=sc(),dpr=window.devicePixelRatio||1;if(k<=0)return;
+  document.querySelectorAll('.pw').forEach(w=>{
+    w.style.width=PW*k+'px';w.style.height=PH*k+'px';w.nextElementSibling.style.width=PW*k+'px';
+    for(const c of w.querySelectorAll('canvas')){c.width=Math.round(PW*k*dpr);c.height=Math.round(PH*k*dpr)}
+    redraw(+w.dataset.i);
+  });
+}
+const docRO=new ResizeObserver(()=>layout());docRO.observe($('#doc'));
+function pw(i){return document.querySelector(`.pw[data-i="${i}"]`)}
+function redraw(i){const w=pw(i);if(!w)return;const c=w.querySelector('.pg'),x=c.getContext('2d');x.setTransform(c.width/PW,0,0,c.height/PH,0,0);drawPage(x,S.note.pages[i],S.note.paper)}
+function drawPaper(x,p){
+  x.fillStyle='#fffdf8';x.fillRect(0,0,PW,PH);x.lineWidth=1.2;
+  if(p==='lineas'){x.strokeStyle='#c9dcef';for(let y=140;y<PH-40;y+=40){x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke()}
+    x.strokeStyle='#f0b4b4';x.beginPath();x.moveTo(90,0);x.lineTo(90,PH);x.stroke()}
+  else if(p==='cuadricula'){x.strokeStyle='#dbe6f1';for(let v=25;v<PW;v+=25){x.beginPath();x.moveTo(v,0);x.lineTo(v,PH);x.stroke()}for(let v=25;v<PH;v+=25){x.beginPath();x.moveTo(0,v);x.lineTo(PW,v);x.stroke()}}
+  else if(p==='puntos'){x.fillStyle='#b9c6d3';for(let a=30;a<PW;a+=30)for(let b=30;b<PH;b+=30){x.fillRect(a-1.2,b-1.2,2.4,2.4)}}
+}
+function drawPage(x,pg,paper){
+  drawPaper(x,paper);
+  for(const it of pg.items)if(it.t==='img')drawImg(x,it);
+  for(const it of pg.items)if(it.t==='hl')drawStroke(x,it,true);
+  for(const it of pg.items){if(it.t==='pen')drawStroke(x,it);else if(it.t==='text')drawText(x,it)}
+}
+function drawImg(x,it){let im=imgCache.get(it.src);
+  if(!im){im=new Image();im.onload=()=>{if(S.note)S.note.pages.forEach((p,i)=>{if(p.items.includes(it))redraw(i)})};im.src=it.src;imgCache.set(it.src,im)}
+  if(im.complete&&im.naturalWidth)x.drawImage(im,it.x,it.y,it.w,it.h)}
+function drawStroke(x,it,mult){
+  const p=it.p;x.save();x.strokeStyle=x.fillStyle=it.c;x.lineCap='round';x.lineJoin='round';
+  if(it.t==='hl'){x.globalAlpha=.4;if(mult)x.globalCompositeOperation='multiply';x.lineWidth=it.w;x.beginPath();x.moveTo(p[0],p[1]);
+    for(let i=3;i<p.length;i+=3)x.lineTo(p[i],p[i+1]);if(p.length===3)x.lineTo(p[0]+.5,p[1]);x.stroke();x.restore();return}
+  const W=pr=>it.w*(.35+pr*1.3);
+  if(p.length===3){x.beginPath();x.arc(p[0],p[1],W(p[2])/2,0,7);x.fill();x.restore();return}
+  let mx=p[0],my=p[1];
+  for(let i=3;i<p.length;i+=3){const nx=(p[i-3]+p[i])/2,ny=(p[i-2]+p[i+1])/2;
+    x.beginPath();x.moveTo(mx,my);x.quadraticCurveTo(p[i-3],p[i-2],nx,ny);x.lineWidth=W(p[i+2]);x.stroke();mx=nx;my=ny}
+  x.beginPath();x.moveTo(mx,my);x.lineTo(p[p.length-3],p[p.length-2]);x.stroke();x.restore();
+}
+function drawText(x,it){x.save();x.fillStyle=it.c;x.font=`${it.z}px Figtree,system-ui,sans-serif`;x.textBaseline='top';
+  it.s.split('\n').forEach((l,i)=>x.fillText(l,it.x,it.y+i*it.z*1.25));x.restore()}
+function tbox(it){const ls=it.s.split('\n');return{x:it.x,y:it.y,w:Math.max(...ls.map(l=>l.length))*it.z*.56+8,h:ls.length*it.z*1.25}}
+
+/* ---------- input ---------- */
+function toPage(e,c){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*PW/r.width,y:(e.clientY-r.top)*PH/r.height}}
+const r1=v=>Math.round(v*10)/10;
+function down(e){
+  const c=e.currentTarget,i=+c.parentElement.dataset.i;
+  if(e.pointerType==='pen'&&S.finger&&!S.sawPen){S.sawPen=true;S.finger=false;$('#finger').checked=false;toast('Lápiz detectado: el dedo ahora desplaza la página.')}
+  if(e.pointerType==='touch'&&(!S.finger||S.penDown)){S.scroll={id:e.pointerId,y:e.clientY,top:$('#doc').scrollTop};c.setPointerCapture(e.pointerId);return}
+  if(S.act||e.button>0)return;
+  e.preventDefault();c.setPointerCapture(e.pointerId);
+  const pt=toPage(e,c),pg=S.note.pages[i];
+  if(S.tool==='text'){textAt(i,pt);return}
+  if(S.tool==='eraser'){S.act={i,id:e.pointerId,erase:true,before:pg.items,hit:false};eraseAt(i,pt);return}
+  const pr=e.pointerType==='pen'?(e.pressure||.5):.5;
+  S.penDown=e.pointerType==='pen';
+  S.act={i,id:e.pointerId,item:{t:S.tool,c:S.color[S.tool],w:SIZES[S.tool][S.size[S.tool]],p:[r1(pt.x),r1(pt.y),Math.round(pr*100)/100]}};
+  live();
+}
+function move(e){
+  if(S.scroll&&e.pointerId===S.scroll.id){$('#doc').scrollTop=S.scroll.top-(e.clientY-S.scroll.y);return}
+  const a=S.act;if(!a||e.pointerId!==a.id)return;
+  const c=pw(a.i).querySelector('.pg');
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs.length?evs:[e]){const pt=toPage(ev,c);
+    if(a.erase)eraseAt(a.i,pt);
+    else{const p=a.item.p,lx=p[p.length-3],ly=p[p.length-2];if(Math.hypot(pt.x-lx,pt.y-ly)<1.2)continue;
+      p.push(r1(pt.x),r1(pt.y),ev.pointerType==='pen'?Math.round((ev.pressure||.5)*100)/100:.5)}}
+  if(!a.erase)live();
+}
+function up(e){
+  if(S.scroll&&e.pointerId===S.scroll.id){S.scroll=null;return}
+  const a=S.act;if(!a||e.pointerId!==a.id)return;S.act=null;S.penDown=false;
+  const w=pw(a.i),pg=S.note.pages[a.i];
+  if(a.erase){if(a.hit){push(a.i,a.before);changed()}redrawCursorOff(w);return}
+  const l=w.querySelector('.live');l.getContext('2d').clearRect(0,0,l.width,l.height);
+  push(a.i,pg.items);pg.items=[...pg.items,a.item];redraw(a.i);changed();
+}
+function redrawCursorOff(w){const l=w.querySelector('.live');l.getContext('2d').clearRect(0,0,l.width,l.height)}
+function live(){const a=S.act,l=pw(a.i).querySelector('.live'),x=l.getContext('2d');
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,l.width,l.height);x.setTransform(l.width/PW,0,0,l.height/PH,0,0);drawStroke(x,a.item,false)}
+function eraseAt(i,pt){
+  const pg=S.note.pages[i],r=SIZES.eraser[S.size.eraser];
+  const keep=pg.items.filter(it=>{
+    if(it.t==='pen'||it.t==='hl'){const lim=(r+it.w/2)**2;for(let k=0;k<it.p.length;k+=3){const dx=it.p[k]-pt.x,dy=it.p[k+1]-pt.y;if(dx*dx+dy*dy<lim)return false}return true}
+    const b=it.t==='text'?tbox(it):it;return!(pt.x>b.x-r&&pt.x<b.x+b.w+r&&pt.y>b.y-r&&pt.y<b.y+b.h+r)});
+  if(keep.length!==pg.items.length){pg.items=keep;S.act.hit=true;redraw(i)}
+  const l=pw(i).querySelector('.live'),x=l.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,l.width,l.height);
+  x.setTransform(l.width/PW,0,0,l.height/PH,0,0);x.strokeStyle='#888';x.lineWidth=1.5;x.beginPath();x.arc(pt.x,pt.y,r,0,7);x.stroke();
+}
+window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+
+/* text boxes */
+function textAt(i,pt){
+  closeText();const pg=S.note.pages[i];
+  const hit=[...pg.items].reverse().find(it=>{if(it.t!=='text')return false;const b=tbox(it);return pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h});
+  const before=pg.items;let base={x:r1(pt.x),y:r1(pt.y-SIZES.text[S.size.text]*.6),c:S.color.text,z:SIZES.text[S.size.text],s:''};
+  if(hit){base=hit;pg.items=pg.items.filter(it=>it!==hit);redraw(i)}
+  const k=sc(),ta=document.createElement('textarea');ta.className='tx';ta.value=base.s;
+  Object.assign(ta.style,{left:base.x*k+'px',top:base.y*k+'px',fontSize:base.z*k+'px',color:base.c,width:Math.max(220,hit?tbox(hit).w*k+40:0)+'px'});
+  ta.rows=Math.max(1,base.s.split('\n').length);
+  ta.addEventListener('input',()=>{ta.rows=ta.value.split('\n').length});
+  ta.addEventListener('blur',closeText);
+  ta.addEventListener('keydown',e=>{if(e.key==='Escape')ta.blur()});
+  pw(i).append(ta);S.ta={i,ta,base,before,hit:!!hit};setTimeout(()=>ta.focus(),0);
+}
+function closeText(){
+  const t=S.ta;if(!t)return;S.ta=null;const pg=S.note.pages[t.i],v=t.ta.value.replace(/\s+$/,'');t.ta.remove();
+  if(v){pg.items=[...pg.items,{t:'text',x:t.base.x,y:t.base.y,c:t.base.c,z:t.base.z,s:v}];push(t.i,t.before);redraw(t.i);if(v!==t.base.s||!t.hit)changed();}
+  else if(t.hit){push(t.i,t.before);redraw(t.i);changed()}
+}
+
+/* undo / pages */
+function push(i,before){S.undo.push({i,before});if(S.undo.length>150)S.undo.shift();S.redo=[];undoBtns()}
+function undoBtns(){$('#undo').disabled=!S.undo.length;$('#redo').disabled=!S.redo.length}
+function step(from,to){closeText();const u=from.pop();if(!u)return;const pg=S.note.pages[u.i];if(!pg)return;to.push({i:u.i,before:pg.items});pg.items=u.before;redraw(u.i);changed()}
+function addPage(){closeText();S.note.pages.push({items:[]});renderDoc();changed();pw(S.note.pages.length-1).scrollIntoView({behavior:'smooth',block:'start'})}
+async function delPage(i){if(S.note.pages[i].items.length&&!await ask('¿Eliminar la página '+(i+1)+' y todo lo que contiene?','Eliminar'))return;
+  closeText();S.note.pages.splice(i,1);S.undo=[];S.redo=[];renderDoc();changed()}
+function curPage(){const d=$('#doc').getBoundingClientRect(),mid=d.top+d.height/2;let best=0,bd=1e9;
+  document.querySelectorAll('.pw').forEach(w=>{const r=w.getBoundingClientRect(),dd=Math.abs((r.top+r.bottom)/2-mid);if(dd<bd){bd=dd;best=+w.dataset.i}});return best}
+$('#imgBtn').onclick=()=>$('#imgIn').click();
+$('#imgIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const bm=await createImageBitmap(f),m=1400/Math.max(bm.width,bm.height),k=Math.min(1,m);
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
+    const src=c.toDataURL('image/jpeg',.75),i=curPage(),pg=S.note.pages[i];
+    const w=Math.min(800,c.width),h=w*c.height/c.width,it={t:'img',x:r1((PW-w)/2),y:r1(Math.min(160,PH-h-20)),w:r1(w),h:r1(Math.min(h,PH-40)),src};
+    if(h>PH-40){it.h=PH-40;it.w=r1(it.h*c.width/c.height);it.x=r1((PW-it.w)/2);it.y=20}
+    push(i,pg.items);pg.items=[...pg.items,it];redraw(i);changed();
+  }catch{toast('No he podido abrir esa imagen.')}};
+
+/* toolbar */
+function tools(){
+  document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===S.tool));
+  const pal=$('#pal');pal.innerHTML='';
+  const cols=S.tool==='hl'?HLS:S.tool==='eraser'?[]:INKS;
+  for(const c of cols){const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label','Color '+c);b.setAttribute('aria-pressed',S.color[S.tool]===c);
+    b.onclick=()=>{S.color[S.tool]=c;tools()};pal.append(b)}
+  if(!cols.length){const s=document.createElement('span');s.className='st';s.textContent='Toca un trazo para borrarlo';pal.append(s)}
+  const sz=$('#sizes');sz.innerHTML='';
+  ['Fino','Medio','Grueso'].forEach((n,k)=>{const b=document.createElement('button');b.className='sz';b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',S.size[S.tool]===k);
+    const d=document.createElement('i');const px=[5,9,14][k];d.style.width=d.style.height=px+'px';b.append(d);b.onclick=()=>{S.size[S.tool]=k;tools()};sz.append(b)});
+  undoBtns();
+}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{closeText();S.tool=b.dataset.tool;tools()});
+$('#undo').onclick=()=>step(S.undo,S.redo);$('#redo').onclick=()=>step(S.redo,S.undo);
+$('#paper').onchange=e=>{S.note.paper=e.target.value;S.note.pages.forEach((_,i)=>redraw(i));changed()};
+$('#finger').onchange=e=>{S.finger=e.target.checked};
+$('#title').oninput=e=>{S.note.title=e.target.value;changed()};
+$('#subject').oninput=e=>{S.note.subject=e.target.value;changed()};
+$('#back').onclick=closeNote;
+document.addEventListener('keydown',e=>{if(!S.note||S.ta||e.target.matches('input,textarea'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?step(S.redo,S.undo):step(S.undo,S.redo)}
+  const m={p:'pen',h:'hl',e:'eraser',t:'text'}[e.key];if(m&&!e.ctrlKey&&!e.metaKey){S.tool=m;tools()}});
+
+/* ---------- PDF + save to Drive ---------- */
+let jsPDFp;
+function loadPdfLib(){return jsPDFp||(jsPDFp=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jsPDFp=null;ko()};document.head.append(s)}))}
+async function makePdf(n){
+  const J=await loadPdfLib();
+  await Promise.all(n.pages.flatMap(p=>p.items.filter(i=>i.t==='img')).map(it=>new Promise(ok=>{let im=imgCache.get(it.src);if(!im){im=new Image();im.src=it.src;imgCache.set(it.src,im)}if(im.complete)ok();else{im.onload=im.onerror=ok}})));
+  const doc=new J({unit:'pt',format:'a4'}),c=document.createElement('canvas');c.width=1240;c.height=Math.round(1240*PH/PW);const x=c.getContext('2d');
+  n.pages.forEach((p,i)=>{x.setTransform(c.width/PW,0,0,c.height/PH,0,0);drawPage(x,p,n.paper);if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.82),'JPEG',0,0,595.28,841.89)});
+  return doc.output('blob');
+}
+async function save(){
+  if(!S.note)return;closeText();saveLocal();
+  if(!S.mcp){toast('Google Drive no está disponible en esta vista. La nota está guardada en este dispositivo.');return}
+  const n=S.note,t=clean(n.title),btn=$('#save');btn.disabled=true;
+  try{
+    status('Preparando carpeta en Drive…');
+    const root=await ensureRoot(true);const subj=n.subject.trim();const folder=subj?await ensureSub(subj):root;
+    const json=JSON.stringify({v:1,app:'cuaderno',title:n.title,subject:n.subject,paper:n.paper,created:n.created,modified:n.modified,pages:n.pages});
+    const jargs={title:t+'.nota.json',parentId:folder,contentMimeType:'application/json',disableConversionToGoogleType:true};
+    if(json.length<900000)jargs.textContent=json;
+    else if(S.fileArgs)jargs.base64Content={$file:{data:new Blob([json],{type:'application/json'}),name:'nota.json',type:'application/json'}};
+    else throw{message:'la nota es demasiado grande (muchas imágenes). Divide la nota en dos.'};
+    status('Generando PDF…');let pdf=null;try{pdf=await makePdf(n)}catch{}
+    status('Subiendo a Drive…');
+    const jid=idOf(await call('create_file',jargs));if(!jid)throw{message:'Drive no devolvió el archivo creado'};
+    let pid=null,note='';
+    if(pdf){const pargs={title:t+'.pdf',parentId:folder,contentMimeType:'application/pdf',disableConversionToGoogleType:true};
+      if(S.fileArgs)pargs.base64Content={$file:{data:pdf,name:'apunte.pdf',type:'application/pdf'}};
+      else if(pdf.size<700000)pargs.base64Content=await blob64(pdf);
+      if(pargs.base64Content){try{pid=idOf(await call('create_file',pargs))}catch(e){note=' (sin PDF: '+driveErr(e)+')'}}else note=' (PDF demasiado grande para esta vista)';}
+    else note=' (no se pudo generar el PDF)';
+    const old=[n.driveJson,n.drivePdf].filter(Boolean);
+    n.driveJson=jid;n.drivePdf=pid;S.dirty=false;saveLocal();
+    for(const o of old){try{await call('trash_file',{fileId:o})}catch{}}
+    status('Guardado en Drive · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+note,!!note);
+    S.drive=S.drive.filter(f=>!old.includes(f.id));S.drive.unshift({id:jid,title:t+'.nota.json',parentId:folder,modifiedTime:new Date().toISOString()});
+  }catch(e){status(driveErr(e),true);toast(driveErr(e)+' La nota sigue guardada en este dispositivo.','Reintentar',save)}
+  finally{btn.disabled=false}
+}
+$('#save').onclick=save;
+$('#del').onclick=async()=>{const n=S.note;if(!await ask('¿Eliminar «'+(n.title||'Sin título')+'»? Si está en Drive, irá a la papelera de Drive.','Eliminar'))return;
+  const ids=[n.driveJson,n.drivePdf].filter(Boolean);
+  if(ids.length&&S.mcp){try{for(const id of ids)await call('trash_file',{fileId:id})}catch(e){toast(driveErr(e));return}}
+  S.drive=S.drive.filter(f=>!ids.includes(f.id));dropLocal(n.id);S.note=null;$('#ed').classList.add('hide');$('#lib').classList.remove('hide');renderLib();toast('Nota eliminada.')};
+
+/* ---------- library controls + start ---------- */
+$('#newBtn').onclick=newNote;$('#reload').onclick=refreshDrive;
+$('#q').oninput=e=>{S.filter=e.target.value;renderLib()};
+window.addEventListener('beforeunload',()=>{if(S.note)saveLocal()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.note)saveLocal()});
+renderLib();
+const use=window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null);
+use.then(m=>{S.mcp=m;if(m)m.listTools().then(r=>{S.fileArgs=!!(r&&r.fileArgs)}).catch(()=>{});refreshDrive()}).catch(()=>{S.mcp=null;refreshDrive()});
+}
+</script>
+</body>
+</html>
